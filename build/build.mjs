@@ -65,6 +65,16 @@ function joinStates(html){
 }
 let uid=0;
 function joinForm(){const id='j'+(uid++);return joinStates('<div class="tv-join"><form class="tv-join__form" novalidate><label class="tv-join__label" for="'+id+'">Join the collector list</label><p class="tv-join__hint" id="'+id+'h">New pieces first. One email per new piece.</p><input class="tv-join__input" id="'+id+'" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@email.com" aria-describedby="'+id+'h"><button class="tv-btn tv-btn--secondary tv-join__btn" type="submit"><span class="tv-join__btnlabel">Join</span><span class="tv-join__dots" aria-hidden="true"><i></i><i></i><i></i></span></button></form></div>')}
+/* The collector list invite under Buy on the home page. It is a second .tv-join box, so Tarver.join wires it with the same
+   checks, typo fix, sending and Joined / Already joined states as the footer, each box keeping its own state. Its own ids
+   (invite-*) keep it apart from the footer's j0. Status messages sit in polite live regions instead of the footer's alert. */
+const INVITE='<div class="tv-invite"><div class="tv-join tv-join--invite"><form class="tv-join__form" novalidate>'
+ +'<p class="tv-invite__copy" id="invite-copy"><span class="tv-invite__lead">Not ready yet?</span> Collectors see every new piece first. One email per piece.</p>'
+ +'<label class="tv-invite__label" for="invite-email">Your email for the collector list</label>'
+ +'<input class="tv-join__input" id="invite-email" type="email" name="email" autocomplete="email" inputmode="email" placeholder="Your email" required aria-describedby="invite-copy">'
+ +'<div class="tv-invite__status" aria-live="polite">'+JOIN_STATES_IN.replace(' role="alert"','')+'</div>'
+ +'<button class="tv-btn tv-btn--secondary tv-join__btn tv-invite__btn" type="submit"><span class="tv-join__btnlabel">Join</span><span class="tv-invite__btnlabel">Join the collector list</span><span class="tv-join__dots" aria-hidden="true"><i></i><i></i><i></i></span></button>'
+ +'</form><div class="tv-invite__status" aria-live="polite">'+JOIN_STATES_AFTER+'</div></div></div>';
 function footer(cur,noJoin){const c=k=>cur===k?' aria-current="page"':'';
  return '<footer class="tv-site-footer"><div class="tv-site-footer__inner"><div class="tv-site-footer__about"><a class="tv-site-footer__logo" href="/" aria-label="Tarver, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="23" y="18" width="18" height="42" rx="6" fill="currentColor"/><rect x="4" y="6" width="56" height="20" rx="7" fill="var(--brand)"/><circle cx="51" cy="49" r="9.5" fill="var(--sun)"/></svg><span class="tv-site-footer__word">Tarver</span></a><p class="tv-site-footer__tag">Art that makes you smile.</p><nav class="tv-site-footer__links" aria-label="More"><a class="tv-site-footer__pill" href="'+URLS.about+'"'+c('about')+'>'+ICON.user+'About</a><a class="tv-site-footer__pill" href="'+URLS.help+'"'+c('help')+'>'+ICON.help+'Help</a></nav><p class="tv-site-footer__contact"><span>Email: <a class="tv-link" href="mailto:'+EMAIL+'">'+EMAIL+'</a></span><span class="tv-social"><span>Instagram: <a class="tv-link" href="https://www.instagram.com/tarver.art/">@tarver.art</a>&nbsp;·</span><span>Facebook: <a class="tv-link" href="https://www.facebook.com/tarverartstudio" target="_blank" rel="noopener">@tarverartstudio</a></span></span></p></div>'+(noJoin?'':joinForm())+'<div class="tv-site-footer__legal"><span><a href="'+URLS.ship+'"'+c('ship')+'>Shipping and returns</a> · <a href="'+URLS.privacy+'"'+c('privacy')+'>Privacy</a> · <a href="'+URLS.terms+'"'+c('terms')+'>Terms</a></span><span>© 2026 Aaron Tarver</span></div></div></footer>';
 }
@@ -83,6 +93,10 @@ function home(){
  const btn='<button class="tv-btn tv-btn--primary tv-print__buy" type="button"><span class="tv-print__buylabel">Buy · $70</span></button>';
  if(!h.includes(btn))throw new Error('Buy button not found in pages.json');
  h=h.replace(btn,'<a class="tv-btn tv-btn--primary tv-print__buy" href="'+(STRIPE||'#buy')+'"><span class="tv-print__buylabel">Buy · $70</span></a>');
+ /* The collector list invite sits right under the Buy note. */
+ const note='<p class="tv-buy-note">Printed to order · Free US shipping</p>';
+ if(!h.includes(note))throw new Error('Buy note not found in pages.json');
+ h=h.replace(note,note+INVITE);
  /* loading hints only: the main photo first, the room photos as they come into view */
  h=h.replace('<img class="tv-print__main" ','<img class="tv-print__main" fetchpriority="high" ');
  h=h.replace(/<div class="tv-print-ph"><img /g,'<div class="tv-print-ph"><img loading="lazy" decoding="async" ');
