@@ -18,3 +18,17 @@ a.tv-print__buy{text-decoration:none}
    The strip it leaves below the shrunk header lets taps through to the page. */
 .tv-site--sticky{pointer-events:none}
 .tv-site--sticky>.tv-site{pointer-events:auto}
+/* Collector list invite under Buy on the home page. Tarver.join drives it exactly like the footer box; this only sets its look:
+   hairlines above and below, the line of copy, a quiet input and an outline button (Buy stays the page's one persimmon action). */
+.tv-invite{margin-top:22px;padding:18px 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.tv-join--invite{padding:0;border-radius:0;background:transparent}
+.tv-invite__copy{margin:0 0 var(--space-3);font:400 14px/1.5 var(--font-sans);color:var(--ink)}
+.tv-invite__lead{font-weight:500}
+.tv-invite__label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.tv-join--invite .tv-join__input{height:44px;border:1px solid var(--hairline);border-radius:10px;font-size:15px}
+.tv-join--invite .tv-invite__btn{width:100%;min-height:44px;margin-top:10px;border:2px solid var(--ink);color:var(--ink);font-weight:500}
+.tv-invite__btn::before,.tv-invite__btn .tv-join__icon{display:none}
+.tv-invite__btn:hover,.tv-invite__btn:focus-visible{background:rgba(31,26,20,.06)}
+/* The button reads "Join the collector list"; while sending it shows Tarver.join's own "Joining" label and dots. */
+.tv-invite__btn .tv-join__btnlabel,.tv-join--invite[data-state="joining"] .tv-invite__btnlabel{display:none}
+.tv-join--invite[data-state="joining"] .tv-invite__btn .tv-join__btnlabel{display:inline}
