@@ -25,7 +25,7 @@ a.tv-print__buy{text-decoration:none}
 .tv-invite__copy{margin:0 0 var(--space-3);font:400 14px/1.5 var(--font-sans);color:var(--ink)}
 .tv-invite__lead{font-weight:500}
 .tv-invite__label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-.tv-join--invite .tv-join__input{height:44px;border:1px solid var(--hairline);border-radius:10px;font-size:15px}
+.tv-join--invite .tv-join__input{height:44px;border:1px solid var(--hairline);border-radius:10px;font-size:16px}
 .tv-join--invite .tv-invite__btn{width:100%;min-height:44px;margin-top:10px;border:2px solid var(--ink);color:var(--ink);font-weight:500}
 .tv-invite__btn::before,.tv-invite__btn .tv-join__icon{display:none}
 .tv-invite__btn:hover,.tv-invite__btn:focus-visible{background:rgba(31,26,20,.06)}
