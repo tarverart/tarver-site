@@ -89,10 +89,10 @@ function fixContent(html){
 }
 function home(){
  let h=fixContent(PAGES.home);
- /* Buy is a link to the Stripe Payment Link. */
+ /* Buy is a link to the Stripe Payment Link. data-track="buy" lets site/track.js count taps on it (TRACKING.md). */
  const btn='<button class="tv-btn tv-btn--primary tv-print__buy" type="button"><span class="tv-print__buylabel">Buy · $70</span></button>';
  if(!h.includes(btn))throw new Error('Buy button not found in pages.json');
- h=h.replace(btn,'<a class="tv-btn tv-btn--primary tv-print__buy" href="'+(STRIPE||'#buy')+'"><span class="tv-print__buylabel">Buy · $70</span></a>');
+ h=h.replace(btn,'<a class="tv-btn tv-btn--primary tv-print__buy" href="'+(STRIPE||'#buy')+'" data-track="buy"><span class="tv-print__buylabel">Buy · $70</span></a>');
  /* The collector list invite sits right under the Buy note. */
  const note='<p class="tv-buy-note">Printed to order · Free US shipping</p>';
  if(!h.includes(note))throw new Error('Buy note not found in pages.json');
@@ -157,6 +157,7 @@ ${p.preload?`<link rel="preload" as="image" href="${p.preload}" fetchpriority="h
 <link rel="stylesheet" href="/site.css">
 ${p.wait?`<script>document.documentElement.classList.add('tv-wait');setTimeout(function(){document.documentElement.classList.remove('tv-wait')},3000)</script>\n<noscript><style>.tv-wait .tv-policy{visibility:visible}</style></noscript>\n`:''}<script defer src="/tarver/bundle.js"></script>
 ${(p.scripts||[]).map(s=>`<script defer src="${s}"></script>\n`).join('')}<script defer src="/site.js"></script>
+<script defer src="/track.js"></script>
 </head>
 <body data-page="${p.k}">
 ${PIXEL?`<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${PIXEL}&amp;ev=PageView&amp;noscript=1"></noscript>\n`:''}<div class="tv-web">${header(cur)}<main>${p.main}</main>${footer(p.k,p.noJoin)}</div>
