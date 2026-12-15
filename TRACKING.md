@@ -55,7 +55,7 @@ To count another button, give it `data-track="NAME"` (lowercase letters, numbers
 Every Sunday, for the Sunday to Saturday week just ended:
 
 1. **Site visits**: Cloudflare Web Analytics.
-2. **Landings, Buy taps and paid visits by source**: `https://tarverart.com/stats/`. It opens on the last full week; use Previous week for earlier ones. Signing in is through Cloudflare Access (a code by email). It also lists the latest 25 events, including ours.
+2. **Landings, Buy taps and paid visits by source**: `https://tarverart.com/stats/`. It opens on the last full week; use Previous week for earlier ones. Cloudflare Access asks you to sign in first; no one else can open it. It also lists the latest 25 events, including ours.
 3. **Paid orders**: the Stripe dashboard. Stripe is the official count.
 
 Days run midnight to midnight, Jacksonville time.

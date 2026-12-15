@@ -2,8 +2,8 @@
    so if Access were ever switched off by mistake the page would answer "Not found" instead of showing the numbers.
    ACCESS_TEAM_DOMAIN (e.g. tarver.cloudflareaccess.com) and ACCESS_AUD (the application's Audience tag) are set in wrangler.jsonc. */
 let certCache = { team: '', at: 0, keys: [] };
-async function accessKeys(team) {
-	if (certCache.team === team && Date.now() - certCache.at < 3600e3) return certCache.keys;
+async function accessKeys(team, fresh = false) {
+	if (!fresh && certCache.team === team && Date.now() - certCache.at < 3600e3) return certCache.keys;
 	const r = await fetch(`https://${team}/cdn-cgi/access/certs`);
 	if (!r.ok) throw new Error('certs ' + r.status);
 	const j = await r.json();
@@ -29,7 +29,8 @@ export async function accessAllows(request, env, fetchKeys = accessKeys) {
 		const now = Math.floor(Date.now() / 1000);
 		const auds = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
 		if (!auds.includes(aud) || claims.iss !== `https://${team}` || !(claims.exp > now) || (claims.nbf && claims.nbf > now + 60)) return false;
-		const jwk = (await fetchKeys(team)).find((k) => k.kid === head.kid);
+		/* Access rotates its signing key every 6 weeks: a key we have not seen yet means fetch the list again, once. */
+		const jwk = (await fetchKeys(team)).find((k) => k.kid === head.kid) || (await fetchKeys(team, true)).find((k) => k.kid === head.kid);
 		if (!jwk) return false;
 		const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
 		return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(parts[2]), new TextEncoder().encode(parts[0] + '.' + parts[1]));
