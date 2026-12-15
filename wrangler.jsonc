@@ -1,7 +1,10 @@
 {
-  // tarverart.com: a static site. Cloudflare Workers serves only the site folder.
+  // tarverart.com: a static site. Cloudflare serves the site folder as it is. The small Worker in worker/ runs only for
+  // the addresses in run_worker_first: /_ev (first party counts) and /stats/ (the private weekly page), and once a day
+  // to delete old counts. See TRACKING.md.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tarver-site",
+  "main": "worker/index.js",
   "compatibility_date": "2025-10-01",
   // Lets Cloudflare build a preview of each branch (npx wrangler preview). Empty is enough.
   "previews": {},
@@ -11,6 +14,27 @@
     // /about/ serves site/about/index.html
     "html_handling": "auto-trailing-slash",
     // Unknown addresses get site/404.html with a 404 status
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Every other address is a file and never runs the Worker.
+    "run_worker_first": ["/_ev", "/stats", "/stats/*"],
+    "binding": "ASSETS"
+  },
+  // Cloudflare Access for /stats/: the team domain and the Access application's Audience (AUD) tag.
+  // Not secrets. If either is emptied, /stats/ answers "Not found".
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "tarverart.cloudflareaccess.com",
+    "ACCESS_AUD": "64001308b146805ce97b7e486adf7e6039e2f9bb3163b8b00e21cc23e5ded339"
+  },
+  // The counts (TRACKING.md). Branch previews do not get this binding, so they never write to it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tarver-events", "database_id": "79402a82-bf09-4e4d-a414-9b31b8e59756" }
+  ],
+  // At most 60 events a minute from one sender to /_ev. The namespace_id is a number we choose, unique in the account.
+  "ratelimits": [
+    { "name": "EVENT_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Once a day at 08:17 UTC (3:17 or 4:17 in Jacksonville): delete events older than 14 months.
+  "triggers": {
+    "crons": ["17 8 * * *"]
   }
 }
