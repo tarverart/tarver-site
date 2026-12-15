@@ -42,6 +42,9 @@ Kit emails, QR codes and texts or DMs send no referrer, so without tags these vi
 
 Each event stores only the time, the Jacksonville date, the event, the page path, and utm_source, utm_medium and utm_campaign (`none` when missing). It never stores names, emails, IP addresses, cookies, the browser's user agent or any visitor ID. Nothing is counted from previews, localhost, automated browsers, crawlers or pages the browser loads ahead of time.
 
+- **Kept 14 months.** Once a day the Worker deletes events older than 14 months.
+- **Flood limit.** One sender can add at most 60 events a minute; anything over is dropped. Senders are told apart by a one-way hash of the IP address, used only as a short-lived counter and never stored or logged.
+
 To count another button, give it `data-track="NAME"` (lowercase letters, numbers, underscores). It shows up as its own column on the weekly page. No other code is needed. Buy buttons on new pages use `data-track="buy"`.
 
 ## Our own devices

@@ -1,7 +1,8 @@
 /* tarverart.com Worker. The site itself is static files in site/, served by Cloudflare without running this script.
    This script runs only for the two addresses listed in wrangler.jsonc (assets.run_worker_first):
-     POST /_ev    stores one event from site/track.js in D1 (binding DB)
+     POST /_ev    stores one event from site/track.js in D1 (binding DB), rate limited (binding EVENT_LIMIT)
      GET  /stats/ the private weekly numbers page, behind Cloudflare Access
+   and once a day on a schedule (triggers.crons), to delete events older than 14 months.
    What is stored, and why: TRACKING.md. Never stored: IP address, user agent, cookies, names, emails, or any visitor id. */
 
 import { accessAllows } from './access.js';
@@ -20,6 +21,9 @@ export default {
 		if (url.pathname.startsWith('/stats/')) return stats(request, env, url);
 		return env.ASSETS.fetch(request);
 	},
+	async scheduled(controller, env, ctx) {
+		if (env.DB) ctx.waitUntil(prune(env.DB));
+	},
 };
 
 /* ---------- collect ---------- */
@@ -36,6 +40,7 @@ async function collect(request, env, ctx, url) {
 	/* Read, never stored: used only to drop crawlers and scripts. */
 	if (BOTS.test(request.headers.get('User-Agent') || '')) return NOTHING();
 	if (!env.DB) return NOTHING();
+	if (!(await withinLimit(request, env))) return new Response(null, { status: 429, headers: { 'Cache-Control': 'no-store' } });
 
 	let body;
 	try {
@@ -49,6 +54,21 @@ async function collect(request, env, ctx, url) {
 	if (!ev) return NOTHING();
 	ctx.waitUntil(store(env.DB, ev).catch((err) => console.error('event not stored', err && err.message)));
 	return NOTHING();
+}
+
+/* One sender gets at most the limit set in wrangler.jsonc (60 events a minute, far above any real visitor) so no one can
+   flood the counts. The sender is told apart by a one-way hash of its IP address. The address itself is never stored or logged,
+   and the hash is only a counter key that Cloudflare forgets after the minute. */
+async function withinLimit(request, env) {
+	if (!env.EVENT_LIMIT) return true;
+	try {
+		const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+		const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tarver-ev|' + ip));
+		const key = [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+		return (await env.EVENT_LIMIT.limit({ key })).success;
+	} catch {
+		return true;
+	}
 }
 
 /* Event names: land, paid, or the data-track name of what was tapped (buy). */
@@ -94,6 +114,23 @@ async function store(db, e) {
 		.prepare('INSERT INTO events (at, day, event, page, source, medium, campaign, us) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
 		.bind(now.toISOString(), localDay(now), e.event, e.page, e.source, e.medium, e.campaign, e.us)
 		.run();
+}
+
+/* ---------- retention: events older than 14 months are deleted, once a day ---------- */
+const KEEP_MONTHS = 14;
+async function prune(db) {
+	await ensureSchema(db);
+	const cutoff = monthsBefore(localDay(new Date()), KEEP_MONTHS);
+	const r = await db.prepare('DELETE FROM events WHERE day < ?').bind(cutoff).run();
+	console.log(`retention: deleted ${r.meta.changes} events from before ${cutoff}`);
+}
+/* 2026-12-15 and 14 gives 2025-10-15. A day the earlier month lacks becomes its last day (Mar 31 less 1 month is Feb 28). */
+function monthsBefore(day, n) {
+	let [y, m, d] = day.split('-').map(Number);
+	m -= n;
+	while (m < 1) { m += 12; y -= 1; }
+	const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+	return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
 /* ---------- dates, Jacksonville time ---------- */
