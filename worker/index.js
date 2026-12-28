@@ -1,6 +1,7 @@
 /* tarverart.com Worker. The site itself is static files in site/, served by Cloudflare without running this script.
    This script runs only for the two addresses listed in wrangler.jsonc (assets.run_worker_first):
      POST /_ev    stores one event from site/track.js in D1 (binding DB), rate limited (binding EVENT_LIMIT)
+                  with ?us=1 or ?us=0 it stores nothing, and marks or clears one of our own browsers with a cookie
      GET  /stats/ the private weekly numbers page, behind Cloudflare Access
    and once a day on a schedule (triggers.crons), to delete events older than 14 months.
    What is stored, and why: TRACKING.md. Never stored: IP address, user agent, cookies, names, emails, or any visitor id. */
@@ -39,6 +40,8 @@ async function collect(request, env, ctx, url) {
 	if (site && site !== 'same-origin') return NOTHING();
 	/* Read, never stored: used only to drop crawlers and scripts. */
 	if (BOTS.test(request.headers.get('User-Agent') || '')) return NOTHING();
+	const us = url.searchParams.get('us');
+	if (us === '1' || us === '0') return markDevice(us);
 	if (!env.DB) return NOTHING();
 	if (!(await withinLimit(request, env))) return new Response(null, { status: 429, headers: { 'Cache-Control': 'no-store' } });
 
@@ -54,6 +57,15 @@ async function collect(request, env, ctx, url) {
 	if (!ev) return NOTHING();
 	ctx.waitUntil(store(env.DB, ev).catch((err) => console.error('event not stored', err && err.message)));
 	return NOTHING();
+}
+
+/* Our own browsers (TRACKING.md). Domain= makes the mark readable at both tarverart.com and www.tarverart.com. It is set here, not in
+   track.js, because Safari ends a script's cookie after 7 days. 400 days is the longest browsers allow. 0 is kept as a value, not
+   deleted, so a clear also wins over an older mark left in the other address's localStorage. Not HttpOnly: track.js reads it. */
+function markDevice(us) {
+	const r = NOTHING();
+	r.headers.set('Set-Cookie', `tarver_us=${us}; Domain=tarverart.com; Path=/; Max-Age=34560000; Secure; SameSite=Lax`);
+	return r;
 }
 
 /* One sender gets at most the limit set in wrangler.jsonc (60 events a minute, far above any real visitor) so no one can
@@ -79,11 +91,14 @@ function cleanEvent(b) {
 	const page = typeof b.p === 'string' && /^\/[A-Za-z0-9/_.-]{0,99}$/.test(b.p) ? b.p : '/other';
 	return { event, page, source: tag(b.s), medium: tag(b.m), campaign: tag(b.c), us: b.us === 1 ? 1 : 0 };
 }
-/* A tag is kept lowercased if it is letters, numbers, dashes or underscores, up to 150 long (what Stripe keeps).
+/* A tag is cleaned first: lowercased, with spaces trimmed from both ends and punctuation from the end, since a link pasted into a
+   message often picks up the period or bracket after it. A dash or underscore at the end is part of the name and stays.
+   It is then kept if it is letters, numbers, dashes or underscores, up to 150 long (what Stripe keeps).
    Anything else is stored as "invalid", so a broken link shows up and free text (an email, a name with spaces) never lands here. */
+const TRAILING = /(?:(?![_-])[\s\p{P}$+<=>^`|~])+$/u;
 function tag(v) {
 	if (typeof v !== 'string' || v.trim() === '') return 'none';
-	v = v.trim().toLowerCase();
+	v = v.trim().toLowerCase().replace(TRAILING, '');
 	return /^[a-z0-9_-]{1,150}$/.test(v) ? v : 'invalid';
 }
 

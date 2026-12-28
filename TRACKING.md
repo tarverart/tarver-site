@@ -9,6 +9,7 @@ https://tarverart.com/?utm_source=SOURCE&utm_medium=MEDIUM&utm_campaign=CAMPAIGN
 ```
 
 - Use only **lowercase letters, numbers and underscores**. No spaces, capitals, dashes or other characters. (Stripe silently drops any tag that has other characters or is over 150 characters, and our counter records it as `invalid`.)
+- Our counter forgives small slips: it lowercases a tag and trims spaces around it and punctuation after it, so `Bio.` counts as `bio`. Stripe does not, so a slip can still lose the tag on a paid order. Check links before sharing them.
 - **utm_source** is *where* the link was: `instagram`, `facebook`, `kit`, `qr`, `dm`.
 - **utm_medium** is *how* it got there: `organic`, `email`, `print` or `paid`.
 - **utm_campaign** is *what* it was: `bio`, a post (`tides_reel_dec`), a piece (`tides_2027`), an email (`new_piece_jan`).
@@ -36,11 +37,11 @@ Kit emails, QR codes and texts or DMs send no referrer, so without tags these vi
 
 | Event | When |
 |---|---|
-| `land` | Once per visit (a browser tab session), on the first page shown. Not on `/thank-you/`. |
+| `land` | Once per visit (a browser tab session), on the first page shown. Not on `/thank-you/` or the page not found page. |
 | `buy` | A real tap on anything marked `data-track="buy"`. At most once per page view, so a double tap counts once. |
 | `paid` | When `/thank-you/` opens after checkout, with the tags Stripe passes back. Not on a reload. |
 
-Each event stores only the time, the Jacksonville date, the event, the page path, and utm_source, utm_medium and utm_campaign (`none` when missing). It never stores names, emails, IP addresses, cookies, the browser's user agent or any visitor ID. Nothing is counted from previews, localhost, automated browsers, crawlers or pages the browser loads ahead of time.
+Each event stores only the time, the Jacksonville date, the event, the page path, and utm_source, utm_medium and utm_campaign (`none` when missing). It never stores names, emails, IP addresses, cookies, the browser's user agent or any visitor ID. Nothing is counted from the page not found page, previews, localhost, automated browsers, crawlers or pages the browser loads ahead of time.
 
 - **Kept 14 months.** Once a day the Worker deletes events older than 14 months.
 - **Flood limit.** One sender can add at most 60 events a minute; anything over is dropped. Senders are told apart by a one-way hash of the IP address, used only as a short-lived counter and never stored or logged.
@@ -49,9 +50,9 @@ To count another button, give it `data-track="NAME"` (lowercase letters, numbers
 
 ## Our own devices
 
-- Open `https://tarverart.com/?us=1` once on each phone or computer we use. Its events are stored marked `us` and are left out of the weekly numbers.
-- `https://tarverart.com/?us=0` clears it on that device.
-- It is kept in that browser's storage, so do it again in each browser and after clearing browser data.
+- Open `https://tarverart.com/?us=1` once in each browser on each phone or computer we use. It covers both `tarverart.com` and `www.tarverart.com`. Its events are stored marked `us` and are left out of the weekly numbers.
+- `https://tarverart.com/?us=0` clears it in that browser, at both addresses.
+- It is a cookie (`tarver_us`) that lasts 400 days and is set only in a browser that opened one of those two links. Do it again after clearing browser data. A private window, or a browser inside another app such as Instagram, is a separate browser.
 
 ## Reading the numbers
 
